@@ -4,3 +4,4 @@ __pycache__/
 findings/
 *.log
 .DS_Store
+corpus/
