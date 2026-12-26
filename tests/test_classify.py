@@ -30,6 +30,24 @@ def test_artifact_beats_promising():
     r = classify("csr mismatch expected 0x5a5a5a5a actual 0x1", "f.log")
     assert r["verdict"] == "artifact-likely"
 
+# LLM-judged gate regression: fill bytes after a same-buffer store.
+STORE_A1 = "[28] commit pc 0000000080000480 inst 0175a723 wen 0 dst 14 data ffffffffffffa5a5 idx 002 (26)"
+LOAD_A1 = "[31] commit pc 000000008000048c inst 0085ba03 wen 1 dst 20 data 5a67a5b05a5a5a5a idx 003 (68) <--"
+DIFF = ("s4 different at pc = 0x800003a0, right = 0xa5a5a5b05a5a5a5a, "
+        "wrong = 0x5a67a5b05a5a5a5a\nABORT at pc = 0x800003a0")
+def test_fill_after_same_buffer_store_is_promising():
+    r = classify(STORE_A1 + "\n" + LOAD_A1 + "\n" + DIFF, "f.log")
+    assert r["verdict"] == "promising", r
+    assert "artifact:uninitialized-memory" not in r["rules"]
+def test_fill_after_other_buffer_store_is_artifact():
+    store_a0 = STORE_A1.replace("0175a723", "01752723")  # rs1=a0, not a1
+    r = classify(store_a0 + "\n" + LOAD_A1 + "\n" + DIFF, "f.log")
+    assert r["verdict"] == "artifact-likely", r
+def test_fill_without_commit_trace_is_artifact():
+    # Truncated log: no commit trace, fill rule still fires.
+    r = classify(DIFF, "f.log")
+    assert r["verdict"] == "artifact-likely", r
+
 if __name__ == "__main__":
     tests = [(k, v) for k, v in sorted(globals().items())
              if k.startswith("test_") and callable(v)]
@@ -41,3 +59,5 @@ if __name__ == "__main__":
             failed += 1; print(f"FAIL {name}: {e}")
     print(f"{len(tests) - failed}/{len(tests)} passed")
     raise SystemExit(1 if failed else 0)
+
+
