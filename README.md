@@ -43,7 +43,9 @@ git clone https://github.com/emeraldsoft3/sift.git
 cd sift
 
 # Classify a finding (log and/or assembly):
-PYTHONPATH=src python3 -m sift.classify path/to/finding.log
+pip install -e .
+sift classify path/to/finding.log
+sift ingest path/to/findings/ --out findings.jsonl
 # {"file": "finding.log", "verdict": "artifact-likely", "rules": ["artifact:uninitialized-memory"]}
 
 # Run the tests (pytest is a dev-only dependency):

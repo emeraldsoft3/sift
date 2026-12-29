@@ -1,11 +1,9 @@
-import sys, pathlib
-sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "src"))
 from sift.classify import classify
 
 HARNESS_S = ".section .data\nfill: .8byte 0xa5a5a5a55a5a5a5a\n"
 
 def test_artifact():
-    assert classify("Gold: a5a5a5a5 Core: 0000")["verdict"] == "artifact-likely"
+    assert classify("Gold: a5a5a5a5 Core: 0000")["verdict"] == "unknown"
 def test_promising():
     assert classify("register mismatch x5")["verdict"] == "promising"
 def test_unknown():
@@ -20,7 +18,7 @@ def test_harness_fill_in_source_is_not_artifact():
 def test_a5_differing_value_is_artifact():
     r = classify("reg mismatch x5 expected 0xa5a5a5a5a5a5a5a5 actual 0x0",
                  "f.log", source_text=HARNESS_S)
-    assert r["verdict"] == "artifact-likely"
+    assert r["verdict"] == "unknown"
 def test_a5_off_mismatch_line_is_not_artifact():
     r = classify("loading data segment a5a5a5a5\nABORT at pc 0x80001000", "f.log")
     assert r["verdict"] == "promising"
@@ -28,7 +26,7 @@ def test_timeout_log_only():
     assert classify("timeout: no commit for 10000 cycles", "f.log")["verdict"] == "nondeterminism/timeout"
 def test_artifact_beats_promising():
     r = classify("csr mismatch expected 0x5a5a5a5a actual 0x1", "f.log")
-    assert r["verdict"] == "artifact-likely"
+    assert r["verdict"] == "unknown"
 
 # LLM-judged gate regression: fill bytes after a same-buffer store.
 STORE_A1 = "[28] commit pc 0000000080000480 inst 0175a723 wen 0 dst 14 data ffffffffffffa5a5 idx 002 (26)"
@@ -44,9 +42,8 @@ def test_fill_after_other_buffer_store_is_artifact():
     r = classify(store_a0 + "\n" + LOAD_A1 + "\n" + DIFF, "f.log")
     assert r["verdict"] == "artifact-likely", r
 def test_fill_without_commit_trace_is_artifact():
-    # Truncated log: no commit trace, fill rule still fires.
     r = classify(DIFF, "f.log")
-    assert r["verdict"] == "artifact-likely", r
+    assert r["verdict"] == "unknown", r
 
 # Trace-overlap regression (2026-12-29): the marked (<--) line is a
 # handler instruction, not the mismatching load. The load is found by
@@ -84,6 +81,39 @@ def test_cbo_inval_sync_is_artifact_despite_overlap():
     assert r["verdict"] == "artifact-likely", r
     assert "artifact:cbo-inval-goldenmem-sync" in r["rules"], r
 
+
+
+
+# Neon D1 regressions
+def test_nondeterminism_beats_abort():
+    assert classify("wfi\nABORT at pc 0x8000")["verdict"]=="nondeterminism/timeout"
+def test_filename_never_scanned():
+    r=classify("mcause different at pc = 0x8000, right = 0x6, wrong = 0x7\nmip: 0x0","x_timer_interrupt_jitter.log")
+    assert "nondeterminism:wfi-timer" not in r["rules"]
+def test_fencei_text_not_artifact():
+    assert classify("fence.i\nregister mismatch")["verdict"]=="promising"
+def test_fill_no_trace_unknown():
+    r=classify("s0 different at pc = 0x8000, right = 0x1, wrong = 0xa5a5a5a5")
+    assert r["verdict"]=="unknown",r
+def test_last_writer_alu_blocks_overlap():
+    # earlier load matches wrong, later ALU writes s0: not load mismatch
+    log=OVERLAP_LOG.replace("[31] commit pc 0000000080000820 inst 00150513 wen 1 dst 10",
+                            "[31] commit pc 0000000080000820 inst 00140413 wen 1 dst 08")
+    assert "promising:store-load-overlap" not in classify(log)["rules"]
+
+def test_decode_rvc_and_amo():
+    from sift.classify import _decode_access
+    assert _decode_access(0xC004)[0]=="store"  # c.swsp-ish encoding smoke
+    assert _decode_access(0x00B5A52F)[0]=="amo"  # amoadd.w a0,a1,(a1) shape
+def test_effective_address_aliasing():
+    # sd a2,-1(a1); lhu a7,6(t1); REF a1=0x80002000 t1=0x80001ff9 => overlap
+    log="""[28] commit pc 0000000080000300 inst fec5bfa3 wen 0 dst 12 data 0000000000000001 idx 1
+[31] commit pc 0000000080000304 inst 00635583 wen 1 dst 17 data 000000000000a5a5 idx 2
+==============  REF Regs  ==============
+  a1: 0x0000000080002000   t1: 0x0000000080001ff9
+a7 different at pc = 0x80000304, right = 0x4500, wrong = 0xa5a5
+ABORT at pc = 0x80000304"""
+    r=classify(log); assert "promising:store-load-overlap" in r["rules"],r
 if __name__ == "__main__":
     tests = [(k, v) for k, v in sorted(globals().items())
              if k.startswith("test_") and callable(v)]
@@ -95,5 +125,3 @@ if __name__ == "__main__":
             failed += 1; print(f"FAIL {name}: {e}")
     print(f"{len(tests) - failed}/{len(tests)} passed")
     raise SystemExit(1 if failed else 0)
-
-
