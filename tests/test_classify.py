@@ -48,6 +48,42 @@ def test_fill_without_commit_trace_is_artifact():
     r = classify(DIFF, "f.log")
     assert r["verdict"] == "artifact-likely", r
 
+# Trace-overlap regression (2026-12-29): the marked (<--) line is a
+# handler instruction, not the mismatching load. The load is found by
+# destination register + wrong value; overlap is offset-range based.
+#   sw s8,93(a1) ; lwu s0,92(a1) -> wrong a5a5a5a5 ; handler addi <--
+OVERLAP_LOG = "\n".join([
+    "[26] commit pc 0000000080000334 inst 0585aea3 wen 0 dst 29 data 0000000080000320 idx 045",
+    "[30] commit pc 0000000080000344 inst 05c5e403 wen 1 dst 08 data 00000000a5a5a5a5 idx 047",
+    "[31] commit pc 0000000080000820 inst 00150513 wen 1 dst 10 data 0000000000000001 idx 048 <--",
+    "s0 different at pc = 0x80000384, right = 0x8e6826a5, wrong = 0xa5a5a5a5",
+    "ABORT at pc = 0x80000384",
+])
+def test_overlap_despite_handler_marker_is_promising():
+    r = classify(OVERLAP_LOG, "f.log")
+    assert r["verdict"] == "promising", r
+    assert "promising:store-load-overlap" in r["rules"], r
+    assert "artifact:uninitialized-memory" not in r["rules"], r
+def test_non_overlapping_store_is_artifact():
+    # sw s8,200(a1): same base, disjoint offset range.
+    r = classify(OVERLAP_LOG.replace("0585aea3", "0d85a423"), "f.log")
+    assert r["verdict"] == "artifact-likely", r
+    assert "promising:store-load-overlap" not in r["rules"], r
+def test_base_rewrite_between_store_and_load_is_artifact():
+    # addi a1,a1,100 between store and load: buffer may have moved.
+    log = OVERLAP_LOG.replace(
+        "[30] commit",
+        "[28] commit pc 0000000080000340 inst 06458593 wen 1 dst 11 "
+        "data 0000000080001000 idx 046\n[30] commit")
+    r = classify(log, "f.log")
+    assert r["verdict"] == "artifact-likely", r
+def test_cbo_inval_sync_is_artifact_despite_overlap():
+    log = ("INFO: Sync GoldenMem using refill Data from DUT "
+           "(Because of CBO.INVAL):\n" + OVERLAP_LOG)
+    r = classify(log, "f.log")
+    assert r["verdict"] == "artifact-likely", r
+    assert "artifact:cbo-inval-goldenmem-sync" in r["rules"], r
+
 if __name__ == "__main__":
     tests = [(k, v) for k, v in sorted(globals().items())
              if k.startswith("test_") and callable(v)]

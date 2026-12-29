@@ -56,3 +56,56 @@ these exact labels, so 100% here is expected by construction
 set — ideally with more artifact examples and full-length sdtrig_pmp
 logs — judged before the classifier output is seen. Until then the
 verdict is: direction fixed, gate unconfirmed.
+
+## Confirmation set: two judges disagree (2026-12-29)
+
+A fresh 60-finding confirmation bundle (30 artifact-likely / 30
+promising by the classifier frozen at `e1233d7`, shuffled, verdicts
+hashed before judging) was judged blind by two LLMs. They disagreed
+fundamentally, so the gate is **undecidable from LLM judging alone** —
+neither passed nor failed:
+
+- Gemini Hydrogen Medium: artifact 36, promising 21, unsure 3.
+  Vs frozen classifier: overall 51/57 = 89.5%, artifact agreement
+  30/36 = 83.3% (below the >= 90% gate), critical errors 0.
+- Gemini Neon: artifact 1, promising 59, unsure 0. Neon disassembled
+  commit traces instead of pattern-matching fill bytes. Vs frozen
+  classifier: overall 31/60 = 51.7%, critical errors 29 if Neon is
+  right.
+- Judge-vs-judge agreement: 22/57 = 38.6%.
+
+Spot-checks supported Neon's direction on several rows (stored value
+seen by an earlier load then lost; repeat load returning a different
+value), though at least one per-row note was misread, so Neon is not
+ground truth either. Hydrogen's agreement is correlated with the
+classifier because both pattern-match a5/5a fill on the mismatch line.
+
+Root cause found in the classifier, independent of either judge: the
+2026-12-26 fill suppression compared preceding stores against the rs1
+of the trace line marked `<--`, but that line is usually a later
+handler instruction, not the mismatching load, so suppression rarely
+fired.
+
+## Trace-overlap fix (2026-12-29)
+
+`src/sift/classify.py` now decodes the commit trace: the mismatching
+load is identified by destination register + wrong value from the diff
+line, and a preceding store with the same base register and an
+overlapping offset range (no intervening write to the base register)
+yields `promising:store-load-overlap`; fill bytes then never count as
+artifact evidence. Difftest's CBO.INVAL GoldenMem sync desync is a
+separate `artifact:cbo-inval-goldenmem-sync` rule taking precedence.
+Classify tests 15/15, scorer tests 6/6.
+
+Re-classifying the same 60 confirmation logs (direction only):
+59 promising / 1 artifact-likely (id 28, the CBO.INVAL row); exactly
+the 29 frozen-artifact rows Neon called promising flipped. That is
+100% agreement with Neon and 38.6% with Hydrogen **by construction** —
+the fix was designed from this set, so this is overfitting evidence,
+not a gate pass. The original 50 logs are unchanged in aggregate
+(49 promising / 1 artifact-likely).
+
+Next: freeze this classifier, build a fresh unseen confirmation set
+with more genuine artifact examples, and judge it blind — ideally
+with deterministic trace-overlap adjudication and human/community
+spot-checks of disagreements — before claiming any gate.
