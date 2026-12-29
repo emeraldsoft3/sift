@@ -1,0 +1,61 @@
+id,source,log_file,human_label,notes
+1,neura_f2,corpus/neura_f2/failing_v3_20274121_308_bpu_page_boundary.log,promising,Cross-8B forwarding bug: [30] sd a7,14(a0) not forwarded to [31] ld a5,14(a0) (0x50a5 vs stale 0x3508)
+2,neura_f1,corpus/neura_f1/failing_v3_20272120_457_cross_boundary_lsq.log,promising,Cross-8B forwarding bug: [26] sw s8,93(a1) dropped before [30] lwu s0,92(a1); DUT read stale buffer a5a5a5a5
+3,neura_f1,corpus/neura_f1/failing_v3_20270120_205_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [29] sd s4,122(a1) dropped before [30] lw s10,120(a1); DUT read stale buffer 5a5a5a5a
+4,main,corpus/main/failing_v3_20270102_205_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [29] sd a5,58(a1) missed by [31] ld t2,56(a1)
+5,neura_f1,corpus/neura_f1/failing_v3_20270120_25_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [25] sw a4,126(a1) dropped before [30] ld s11,120(a1); DUT read stale buffer fill
+6,neura_f3,corpus/neura_f3/failing_v3_2_20270122_171_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [24] sd s7,4(t1) seen by [27] ld 0(t1) but missed by [29] lw a5,4(t1)
+7,main,corpus/main/failing_v3_20261230_233_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [29] sw s8,62(a1) missed by [30] ld a2,56(a1) (low 5a5a5a5a matches; top bytes stale)
+8,neura_f1,corpus/neura_f1/failing_v3_20274120_229_cross_boundary_lsq.log,promising,Cross-8B forwarding bug: [29] sh s11,95(a1) missed by [31] lwu s1,93(a1)
+9,main,corpus/main/failing_v22_21_samepage_lsq_sbuffer.log,promising,Cross-64B forwarding bug: [25] sd s10,62(a1) (val 0) dropped before [28] lh s4,62(a1); DUT read stale buffer a5a5
+10,neura_f3,corpus/neura_f3/failing_v3_2_20279122_51_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [27] sd s10,4(t1) missed by [29] ld s4,0(t1); DUT read stale 5a5a5a5a in upper word
+11,main,corpus/main/failing_v3_20270110_201_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [24] sd s11,62(a1) missed by [30] ld s11,56(a1) (low 48b match; bytes 62..63 stale)
+12,main,corpus/main/failing_v3_20270110_247_bpu_page_boundary.log,promising,Cross-8B forwarding bug: [26] sd s8,14(a0) not forwarded to [27] ld s10,14(a0) (0x4763 vs stale 0xcb59)
+13,main,corpus/main/failing_v3_20270110_13_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [29] sd a7,124(a1) (0x145) dropped before [30] lw s0,124(a1); DUT read stale a5a5a5a5
+14,neura_f4,corpus/neura_f4/failing_v3_2_20279123_15_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [28] sd a4,8(t1) missed by [30] ld s4,4(t1)
+15,neura_f1,corpus/neura_f1/failing_v3_20275120_134_bpu_page_boundary.log,promising,Cross-8B forwarding bug: [30] sd s2,14(a0) not forwarded to [31] ld a7,14(a0) (0x85ed vs stale 0x0c10)
+16,main,corpus/main/failing_v3_362_timer_interrupt_jitter.log,promising,Clean mcause mismatch (6 misaligned vs 7 access fault) on misaligned sd to valid R/W MMIO 0x43112b7b; mip=0
+17,neura_f2,corpus/neura_f2/failing_v3_20270121_412_cross_boundary_lsq.log,promising,Cross-8B forwarding bug: [26] sd s11,27(a1) missed by [30] ld s11,24(a1) (bytes 24..26 match; 27..31 stale)
+18,neura_f4,corpus/neura_f4/failing_v3_2_20284123_71_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [26] sd s1,8(t1) partially dropped before [30] ld s4,8(t1); low word read stale a5a5a5a5
+19,main,corpus/main/failing_v3_20270123_481_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [29] sw s2,62(a1) dropped before [30] ld s0,56(a1); bytes 62..63 read stale a5a5
+20,neura_f2,corpus/neura_f2/failing_v3_20270121_349_cross_boundary_lsq.log,promising,Cross-8B forwarding bug: [27] sd a2,30(a1) missed by [29] lhu s9,29(a1)
+21,neura_f2,corpus/neura_f2/failing_v3_20271121_190_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [27] sw s11,63(a1) seen by [28] ld 56(a1) but missed by [30] ld t2,58(a1)
+22,neura_f1,corpus/neura_f1/failing_v3_20274120_217_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [29] sw s6,61(a1) missed by [30] ld s7,56(a1) (low 5a5a5a5a matches; bytes 61..63 stale)
+23,neura_f1,corpus/neura_f1/failing_v3_20274120_484_cross_boundary_lsq.log,promising,Cross-8B forwarding bug: [25] sh a6,15(a1) seen by [27] ld t1,8(a1) (0x5000) but [30] lhu a2,14(a1) read stale a5a5
+24,neura_f1,corpus/neura_f1/failing_v3_20275120_454_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [29] sd t1,124(a1) missed by [30] ld s5,120(a1) (low 5a5a5a5a matches; upper word stale)
+25,main,corpus/main/failing_v3_382_timer_interrupt_jitter.log,promising,Clean mcause mismatch (6 misaligned vs 7 access fault) on misaligned sd to valid R/W MMIO 0x3344; mip=0
+26,neura_f3,corpus/neura_f3/failing_v3_2_20273122_27_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [26] sd s9,4(t1) explicitly stored 0xa5a5a5a55a5a5a5a; [28] ld s4,0(t1) missed it
+27,neura_f2,corpus/neura_f2/failing_v3_20273121_274_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [29] sd t2,58(a1) (0x55667788) missed by [30] lw t1,58(a1)
+28,main,corpus/main/failing_v22_9_samepage_lsq_sbuffer.log,artifact,Difftest CBO.INVAL Sync GoldenMem desync: DUT matches [27] sd s1,35(a1) (0x5a5a5a5a) while REF returns 0xa5000000
+29,neura_f1,corpus/neura_f1/failing_v3_20271120_457_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [29] sw s8,127(a1) missed by [30] ld a7,120(a1) (low 56b match; byte 127 stale)
+30,neura_f4,corpus/neura_f4/failing_v3_2_20278123_195_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [27] sd s2,4(t1) missed by [30] lw s1,4(t1) while [31] ld a3,4(t1) saw it
+31,neura_f4,corpus/neura_f4/failing_v3_2_20282123_179_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [26] sd s5,4(t1) stored 5a5a5a5a seen by [27]-[28] but [29] lw s6,4(t1) returned -1
+32,neura_f3,corpus/neura_f3/failing_v3_2_20283122_151_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [28] sd a7,8(t1) explicitly stored a5a5a5a55a5a5a5a; [30] ld s6,8(t1) got stale low word
+33,neura_f2,corpus/neura_f2/failing_v3_20274121_277_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [28] sd s1,58(a1) missed by [30] ld s6,56(a1); upper word read stale 5a5a5a5a
+34,main,corpus/main/failing_v21_3_rvv_stress.log,promising,Clean RVV bug: [29] masked vadd.vv v10 (vl=7 e8) overwrote active elements of v10_low with 0xffffffffffffffff
+35,main,corpus/main/failing_v21_7_rvv_stress.log,promising,Clean RVV bug: [31] vmand.mm v0,v10,v10 (vl=1) wrote v10_low/0 into v0 tail instead of agnostic 1s or undisturbed
+36,main,corpus/main/failing_v21_9_crosspage_forward.log,promising,Cross-4KB forwarding bug: [28] sd a6,-1(a1) missed by [31] lhu a7,6(t1) (0x4500 vs stale 0x4587)
+37,main,corpus/main/failing_v3_325_cross_boundary_lsq.log,promising,Cross-8B forwarding bug: [26] sd a2,13(a1) missed by [30] ld s11,8(a1) (low 5a5a5a5a matches; bytes 13..15 stale)
+38,neura_f1,corpus/neura_f1/failing_v3_20272120_133_cross_boundary_lsq.log,promising,Cross-8B forwarding bug: [26] sd a7,15(a1) missed by [30] ld s9,8(a1) (low 56b match; byte 15 stale)
+39,neura_f4,corpus/neura_f4/failing_v3_2_20275123_171_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [22] sd a5,8(t1) seen by [24] ld 4(t1) but missed by [27] lw s4,8(t1)
+40,neura_f3,corpus/neura_f3/failing_v3_2_20287122_99_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [26] sd s1,8(t1) explicitly stored 5a5a5a5a; [28] ld t2,4(t1) read stale upper word
+41,neura_f2,corpus/neura_f2/failing_v3_20274121_91_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [28] sd s2,60(a1) missed by [30] ld a5,56(a1) (low 5a5a5a5a matches; upper word stale)
+42,neura_f2,corpus/neura_f2/failing_v3_20271121_295_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [27] sd t2,62(a1) seen by [28] ld 56(a1) but missed by [30] ld t1,60(a1)
+43,neura_f1,corpus/neura_f1/failing_v3_20272120_478_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [26] sd a5,57(a1) missed by [30] ld s5,56(a1); DUT read stale buffer bytes
+44,main,corpus/main/failing_v3_20270106_409_cross_boundary_lsq.log,promising,Cross-8B forwarding bug: [28] sd a7,77(a1) dropped before [29] lw a7,76(a1); DUT read stale buffer a5a5a5a5
+45,main,corpus/main/failing_v3_20270119_121_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [24] sd s1,127(a1) dropped before [30] lw s5,124(a1); byte 127 read stale a5
+46,neura_f2,corpus/neura_f2/failing_v3_20274121_46_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [28] sd s11,63(a1) missed by [30] ld a2,56(a1) (low 56b match; byte 63 stale)
+47,neura_f2,corpus/neura_f2/failing_v3_20273121_71_bpu_page_boundary.log,promising,Cross-8B forwarding bug: [29] sd s10,14(a0) not forwarded to [30] ld a2,14(a0) (0x7676 vs stale 0xe104)
+48,neura_f1,corpus/neura_f1/failing_v3_20270120_313_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [27] sd s8,58(a1) dropped before [30] lw a4,58(a1); DUT read stale 5a5a5a5a
+49,main,corpus/main/failing_v21_1_crosspage_forward.log,promising,Cross-4KB forwarding bug: [28] sd a2,-5(a1) missed by [31] lbu t1,0(t1) (0x8a vs stale 0x6c)
+50,main,corpus/main/failing_v3_461_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [25] sw s7,61(a1) seen by [26] lw 60(a1) but vanished before [30] ld s9,56(a1)
+51,main,corpus/main/failing_v22_25_samepage_lsq_sbuffer.log,promising,Cross-8B forwarding bug: [21] sd s10,46(a1) missed by [29] lwu a2,44(a1) (0xc358a5a5 vs stale 0x2da5a5a5)
+52,neura_f2,corpus/neura_f2/failing_v3_20272121_82_cross_boundary_lsq.log,promising,Cross-8B forwarding bug: [29] sd s2,142(a1) partially dropped before [30] ld t1,140(a1); low word read stale a5a5
+53,neura_f3,corpus/neura_f3/failing_v3_2_20285122_67_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [24] sd a2,8(t1) explicitly stored 5a5a5a5a; [30] lw s0,8(t1) read stale value
+54,neura_f3,corpus/neura_f3/failing_v3_2_20279122_179_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [30] sd s11,8(t1) explicitly stored a5a5a5a55a5a5a5a; [31] ld s8,8(t1) got stale low word
+55,neura_f2,corpus/neura_f2/failing_v3_20271121_430_cross_boundary_lsq.log,promising,Cross-8B forwarding bug: [29] sd s0,158(a1) partially dropped before [30] ld s6,156(a1); bytes 158..159 stale a5a5
+56,main,corpus/main/failing_v3_159_bpu_page_boundary.log,promising,Cross-8B forwarding bug: [26] sd s9,14(a0) not forwarded to [27] ld s10,14(a0) (0x3948 vs stale 0xf244)
+57,neura_f3,corpus/neura_f3/failing_v3_2_20274122_63_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [26] sd a2,4(t1) missed by [28] ld t2,0(t1)
+58,neura_f3,corpus/neura_f3/failing_v3_2_20272122_83_sdtrig_pmp.log,promising,Cross-8B sdtrig/LSQ bug: [25] sd a4,4(t1) seen by [26] ld 4(t1) but missed by [29] lw a6,4(t1)
+59,neura_f1,corpus/neura_f1/failing_v3_20275120_98_bpu_page_boundary.log,promising,Cross-8B forwarding bug: [30] sd a6,14(a0) not forwarded to [31] ld a4,14(a0) (0x7b49 vs stale 0xa152)
+60,main,corpus/main/failing_v3_53_cross_boundary_lsq.log,promising,Cross-64B forwarding bug: [29] sd a3,59(a1) missed by [31] ld a6,56(a1)
