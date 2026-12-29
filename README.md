@@ -30,9 +30,11 @@ generic oracle interface so other cores can plug in). Apache-2.0.
 
 ## Status
 
-Early development — Week 1 (ingest & classify). The classifier
-prototype works; the reducer, clean-upstream gate, and CLI land over
-the following weeks. See [docs/ROADMAP.md](docs/ROADMAP.md) for the
+Early development. Classifier, ingest/local dedup, CLI, XiangShan
+oracle, clean-upstream pre-check and signature-preserving block-ddmin
+reducer work (see docs/d4-reducer.md); duplicate check and report
+generator are next. The classifier gate is LLM-judged, not human, and
+currently undecidable from LLM judging alone (docs/llm-judged-gate.md). See [docs/ROADMAP.md](docs/ROADMAP.md) for the
 phase plan with day-by-day tasks and exit criteria, and
 [docs/PLAN.md](docs/PLAN.md) for the original design.
 
@@ -45,7 +47,12 @@ cd sift
 # Classify a finding (log and/or assembly):
 pip install -e .
 sift classify path/to/finding.log
-sift ingest path/to/findings/ --out findings.jsonl
+sift ingest path/to/findings/ --out findings.jsonl --summary-out summary.json
+# Clean-upstream pre-check (1 run) and reduction (pre-check + ddmin):
+sift reproduce case.S --log case.log --emu /path/emu --ref /path/nemu.so \
+  --linker t.ld --repo /path/XiangShan --config MinimalConfig
+sift reduce case.S --log case.log --emu /path/emu --ref /path/nemu.so \
+  --linker t.ld --max-runs 40 --timeout 180 --out case.min.S
 # {"file": "finding.log", "verdict": "artifact-likely", "rules": ["artifact:uninitialized-memory"]}
 
 # Run the tests (pytest is a dev-only dependency):
