@@ -5,3 +5,7 @@ findings/
 *.log
 .DS_Store
 corpus/
+
+*.egg-info/
+build/
+dist/
