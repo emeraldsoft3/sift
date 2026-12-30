@@ -60,7 +60,7 @@ class XiangShanOracle:
     DEFAULT_MARCH = "rv64imafdc_zba_zbb_zbc_zbs_zicbom_zicboz_zicond_zfh"
 
     def __init__(self, emu, ref_so, linker_script, cycles=45000,
-                 timeout=60.0, march=DEFAULT_MARCH, nice=10,
+                 timeout=60.0, march=DEFAULT_MARCH, nice=10, ram_size=None,
                  clang="clang", ld="ld.lld", objcopy="llvm-objcopy"):
         self.emu = str(emu)
         self.ref_so = str(ref_so)
@@ -69,6 +69,7 @@ class XiangShanOracle:
         self.timeout = float(timeout)
         self.march = march
         self.nice = nice
+        self.ram_size = ram_size
         self.clang = clang
         self.ld = ld
         self.objcopy = objcopy
@@ -87,6 +88,11 @@ class XiangShanOracle:
     def emu_command(self, workdir):
         cmd = [self.emu, "-i", str(pathlib.Path(workdir) / "case.bin"),
                "--diff", self.ref_so, "-C", str(self.cycles)]
+        if self.ram_size:
+            # Smaller simulated RAM can cut emu startup/allocation cost;
+            # only valid if the test's addresses fit (the reproducing
+            # pre-check before reduction verifies that).
+            cmd += ["--ram-size", str(self.ram_size)]
         if self.nice:
             cmd = ["nice", "-n", str(self.nice)] + cmd
         return cmd

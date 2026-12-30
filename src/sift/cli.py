@@ -26,12 +26,14 @@ def _oracle_args(s):
     s.add_argument("--repo", help="upstream checkout for metadata/dirty check")
     s.add_argument("--config", default="", help="emu build config name")
     s.add_argument("--allow-dirty", action="store_true")
+    s.add_argument("--ram-size", help="emu --ram-size, e.g. 128MB "
+                   "(only if test addresses fit; pre-check verifies)")
 
 
 def _make_oracle(a):
     from .oracle import XiangShanOracle
     return XiangShanOracle(a.emu, a.ref, a.linker, cycles=a.cycles,
-                           timeout=a.timeout)
+                           timeout=a.timeout, ram_size=a.ram_size)
 
 
 def _metadata(a):
@@ -60,6 +62,11 @@ def main(argv=None):
     _oracle_args(s)
     s.add_argument("--log", help="original log; target signature from it")
     s.add_argument("--max-runs", type=int, default=40)
+    s.add_argument("--workers", type=int, default=1,
+                   help="parallel speculative oracle checks (cap it so "
+                        "reduction does not starve other work)")
+    s.add_argument("--cache", help="persistent oracle cache JSON path; "
+                   "shared across findings in the same cluster")
     s.add_argument("--out", help="reduced .S path (default <case>.min.S)")
     s.add_argument("--report", help="JSON report path")
     a = ap.parse_args(argv)
@@ -119,7 +126,12 @@ def main(argv=None):
                              indent=2, sort_keys=True))
             return 1
         target = report["signature"]["key"]
-        reducer = Reducer(oracle, target, max_runs=a.max_runs)
+        namespace = "|".join(str(meta.get(k, "")) for k in
+                             ("emu_sha256", "ref_so_sha256", "config"))
+        reducer = Reducer(oracle, target, max_runs=a.max_runs,
+                          workers=a.workers, cache_path=a.cache,
+                          cache_namespace=namespace + f"|{a.cycles}"
+                          f"|{a.ram_size or ''}")
         result = reducer.reduce(asm)
         out = a.out or str(pathlib.Path(a.case).with_suffix(".min.S"))
         pathlib.Path(out).write_text(result.pop("asm"))

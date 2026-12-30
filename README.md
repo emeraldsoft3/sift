@@ -52,7 +52,8 @@ sift ingest path/to/findings/ --out findings.jsonl --summary-out summary.json
 sift reproduce case.S --log case.log --emu /path/emu --ref /path/nemu.so \
   --linker t.ld --repo /path/XiangShan --config MinimalConfig
 sift reduce case.S --log case.log --emu /path/emu --ref /path/nemu.so \
-  --linker t.ld --max-runs 40 --timeout 180 --out case.min.S
+  --linker t.ld --max-runs 40 --timeout 180 --workers 3 \
+  --cache oracle-cache.json --out case.min.S
 # {"file": "finding.log", "verdict": "artifact-likely", "rules": ["artifact:uninitialized-memory"]}
 
 # Run the tests (pytest is a dev-only dependency):

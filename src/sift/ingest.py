@@ -40,6 +40,13 @@ def signature(log_text):
                                      log_text, re.I))}
     sig["key"] = hashlib.sha256(
         json.dumps(sig, sort_keys=True).encode()).hexdigest()[:16]
+    # Known XiangShan pattern, triage metadata only (never a verdict):
+    # unaligned MMIO access, mcause misaligned (4/6) vs access fault
+    # (5/7), upstream issue #5695. Neura fuzzers already filter it;
+    # main-corpus findings still carry it.
+    sig["known_pattern"] = (
+        "xiangshan-mmio-mcause-5695" if cause in ([4, 5], [6, 7])
+        else None)
     return sig
 
 
@@ -74,6 +81,21 @@ def summarize(rows, clusters, top=10):
     for r in rows:
         by_key.setdefault(r["signature"]["key"], r)
     ranked = sorted(clusters.items(), key=lambda kv: -len(kv[1]))
+
+    def representative(paths):
+        """Smallest paired .S in the cluster: cheapest to reduce first;
+        cluster cache hits then help its siblings."""
+        best = None
+        for f in paths:
+            asm = pathlib.Path(f).with_suffix(".S")
+            try:
+                lines = len(asm.read_text(errors="ignore").splitlines())
+            except OSError:
+                continue
+            if best is None or lines < best[1]:
+                best = (str(asm), lines)
+        return best
+
     return {
         "findings": len(rows),
         "clusters": len(clusters),
@@ -88,7 +110,10 @@ def summarize(rows, clusters, top=10):
              "verdicts": dict(collections.Counter(
                  r["verdict"] for r in rows
                  if r["signature"]["key"] == k)),
-             "example": v[0]}
+             "example": v[0],
+             "representative": (representative(v) or [None, None])[0],
+             "representative_lines": (representative(v)
+                                      or [None, None])[1]}
             for k, v in ranked[:top]
         ],
     }

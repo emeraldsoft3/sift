@@ -153,3 +153,66 @@ def test_ingest_summary_and_category():
         assert s["categories"] == {"cross_boundary_lsq": 2}
         assert s["top_clusters"][0]["size"] == 2
     assert category_of("failing_v21_3_rvv_stress.log") == "rvv_stress"
+
+
+def test_parallel_ddmin_same_result_and_budget():
+    import threading, time
+    target = signature(LOG)["key"]
+    class SlowOracle(FakeOracle):
+        def __init__(self):
+            super().__init__(); self.lock = threading.Lock(); self.peak = 0; self.live = 0
+        def run(self, asm_text, timeout=None):
+            with self.lock:
+                self.live += 1; self.peak = max(self.peak, self.live)
+            time.sleep(0.05)
+            with self.lock:
+                self.live -= 1
+            return super().run(asm_text, timeout=timeout)
+    oracle = SlowOracle()
+    r = Reducer(oracle, target, max_runs=100, workers=3).reduce(ASM)
+    assert r["reduced_units"] == 2 and r["workers"] == 3
+    assert oracle.peak > 1  # checks really overlapped
+    assert oracle.calls == r["oracle_runs"] <= 100
+
+
+def test_persistent_cache_across_reducers():
+    target = signature(LOG)["key"]
+    with tempfile.TemporaryDirectory() as td:
+        cache = pathlib.Path(td, "cache.json")
+        o1 = FakeOracle()
+        Reducer(o1, target, max_runs=100, cache_path=cache,
+                cache_namespace="emuA").reduce(ASM)
+        assert o1.calls > 0 and cache.exists()
+        o2 = FakeOracle()
+        r = Reducer(o2, target, max_runs=100, cache_path=cache,
+                    cache_namespace="emuA").reduce(ASM)
+        assert o2.calls == 0 and r["cache_hits"] > 0
+        assert r["reduced_units"] == 2
+        # Different emu identity must not reuse answers.
+        o3 = FakeOracle()
+        Reducer(o3, target, max_runs=100, cache_path=cache,
+                cache_namespace="emuB").reduce(ASM)
+        assert o3.calls > 0
+
+
+def test_known_mmio_mcause_pattern_and_representative():
+    log = ("mcause different at pc = 0x80000010, "
+           "right = 0x0000000000000006, wrong = 0x0000000000000007\n")
+    assert signature(log)["known_pattern"] == "xiangshan-mmio-mcause-5695"
+    assert signature(LOG)["known_pattern"] is None
+    with tempfile.TemporaryDirectory() as td:
+        for name, lines in (("failing_v3_1_1_cross_boundary_lsq", 50),
+                            ("failing_v3_1_2_cross_boundary_lsq", 10)):
+            pathlib.Path(td, name + ".log").write_text(LOG)
+            pathlib.Path(td, name + ".S").write_text("nop\n" * lines)
+        rows, clusters = ingest(sorted(pathlib.Path(td).glob("*.log")))
+        top = summarize(rows, clusters)["top_clusters"][0]
+        assert top["representative_lines"] == 10
+        assert top["representative"].endswith("_2_cross_boundary_lsq.S")
+
+
+def test_oracle_ram_size_option():
+    o = XiangShanOracle("/x/emu", "/x/ref.so", "/x/t.ld", ram_size="128MB")
+    assert o.emu_command("/tmp/w")[-2:] == ["--ram-size", "128MB"]
+    o2 = XiangShanOracle("/x/emu", "/x/ref.so", "/x/t.ld")
+    assert "--ram-size" not in o2.emu_command("/tmp/w")
